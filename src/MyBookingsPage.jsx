@@ -3,8 +3,15 @@ import {formatDateVN} from './utils/date.js';
 
 const CURRENT_USER = 'Nam';
 
+const STATUS_FILTERS = [
+  {value: 'all', label: 'Tất cả'},
+  {value: 'booked', label: 'Đã đặt'},
+  {value: 'cancelled', label: 'Đã hủy'},
+];
+
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -67,9 +74,32 @@ export default function MyBookingsPage() {
     }
   };
 
+  const filteredBookings = bookings.filter((booking) => {
+    if (statusFilter === 'booked') return booking.status !== 'cancelled';
+    if (statusFilter === 'cancelled') return booking.status === 'cancelled';
+    return true;
+  });
+
   return (
     <section className="page-section">
       <h1 className="page-title">Lịch của tôi</h1>
+
+      <div className="filter-toolbar" role="group" aria-label="Lọc lịch họp theo trạng thái">
+        {STATUS_FILTERS.map((option) => {
+          const isActive = statusFilter === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={`filter-pill ${isActive ? 'filter-pill-active' : ''}`}
+              aria-pressed={isActive}
+              onClick={() => setStatusFilter(option.value)}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
 
       {notice && (
         <p className="feedback-success" role="status">
@@ -83,9 +113,17 @@ export default function MyBookingsPage() {
         <p className="feedback-muted">Bạn chưa có lịch đặt phòng nào.</p>
       )}
 
-      {!loading && !error && bookings.length > 0 && (
+      {!loading && !error && bookings.length > 0 && filteredBookings.length === 0 && (
+        <p className="feedback-muted">
+          {statusFilter === 'booked'
+            ? 'Không có lịch nào ở trạng thái Đã đặt.'
+            : 'Không có lịch nào ở trạng thái Đã hủy.'}
+        </p>
+      )}
+
+      {!loading && !error && filteredBookings.length > 0 && (
         <div className="card-grid">
-          {bookings.map((booking) => {
+          {filteredBookings.map((booking) => {
             const isCancelled = booking.status === 'cancelled';
             return (
               <article key={booking.id} className="card">
